@@ -61,7 +61,7 @@ if (!v.ok) {
 | `Register(user, pass, email = "", key = "")` | Create an account. `key` is optional. |
 | `Redeem(user, key)` | Apply a license key to an existing account. |
 | `Validate()` | Heartbeat — call every few minutes. Kicks banned/expired users, syncs plan changes. Needs a login first. |
-| `GetVar(name)` | Read a runtime variable (dashboard → Settings → Variables). Returns the value, or the server message when missing. |
+| `GetVar(name)` | Read a runtime variable (dashboard → Settings → Variables). Returns the value, or the server message when missing. Choose who can read each one there. Values for signed-in or paying users need a login first. |
 | `DownloadFile(fileId, savePath)` | Download a file from the Runtime Vault (dashboard → Files). Returns `true` on success. Needs a login first. |
 | `IsPaid()` | `true` when the plan isn't `free` (starter, pro, …). |
 | `GetHWID()` | The machine HWID (SHA256, 32 hex chars). The Python and C# SDKs give another one on the same PC, so use one SDK per app. |

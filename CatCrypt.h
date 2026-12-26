@@ -337,7 +337,7 @@ public:
     // values (version checks, announcements, download URLs...).
     std::string GetVar(const std::string& name)
     {
-        auto body = BuildJson({ {"appId", _appId}, {"name", name} });
+        auto body = BuildJson({ {"appId", _appId}, {"name", name}, {"apiKey", apiKey} });
         auto resp = HttpPost(L"/sdk/variable", body);
         std::string val = JsonStr(resp, "value");
         return val.empty() ? JsonStr(resp, "message") : val;
