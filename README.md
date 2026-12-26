@@ -2,7 +2,7 @@
 
 # CatCrypt — C++ SDK Example
 
-**A C++17 SDK for [CatCrypt](https://auth.script-kittens.com). WinHTTP only — zero external dependencies.**
+**A C++17 SDK for [CatCrypt](https://catcrypt.cv). WinHTTP only — zero external dependencies.**
 
 </div>
 
@@ -64,14 +64,14 @@ if (!v.ok) {
 | `GetVar(name)` | Read a runtime variable (dashboard → Settings → Variables). Returns the value, or the server message when missing. |
 | `DownloadFile(fileId, savePath)` | Download a file from the Runtime Vault (dashboard → Files). Returns `true` on success. Needs a login first. |
 | `IsPaid()` | `true` when the plan isn't `free` (starter, pro, …). |
-| `GetHWID()` | The machine HWID (SHA256, 32 hex chars). Same machine gives the same HWID in the Python and C# SDKs. |
+| `GetHWID()` | The machine HWID (SHA256, 32 hex chars). The Python and C# SDKs give another one on the same PC, so use one SDK per app. |
 
 ## Notes
 
 - The App ID is public. Never put your app secret, a password, or a license key in source code.
 - `version` must match the version set in your dashboard, or login returns "Update required".
 - Logins are rate limited (15/min per IP), registrations 5 per 5 minutes per IP.
-- Full endpoint docs: https://auth.script-kittens.com → Documentation.
+- Full endpoint docs: https://catcrypt.cv → Documentation.
 
 ---
 

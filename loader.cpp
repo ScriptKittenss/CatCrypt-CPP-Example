@@ -26,6 +26,8 @@ static const std::string APP_VERSION = skCrypt(APP_VERSION_RAW).decrypt();
 #include <conio.h>
 #include <windows.h>
 #include <iomanip>
+#include <cstdio>
+#include <ctime>
 
 // ── Console helpers ───────────────────────────────────────────────────────────
 
@@ -96,12 +98,14 @@ std::string ExpiryCountdown(const std::string& expiry)
 {
     if (expiry.empty() || expiry == "null" || expiry == "Never") return "Never";
 
-    // Try to parse as unix timestamp
-    char* end = nullptr;
-    long long ts = std::strtoll(expiry.c_str(), &end, 10);
-
-    // Not a unix timestamp — return as-is
-    if (end == expiry.c_str() || ts <= 0) return expiry;
+    // The server sends UTC, like 2027-01-31T12:00:00.000Z
+    std::tm t{};
+    if (sscanf_s(expiry.c_str(), "%d-%d-%dT%d:%d:%d", &t.tm_year, &t.tm_mon, &t.tm_mday,
+                 &t.tm_hour, &t.tm_min, &t.tm_sec) != 6) return expiry;
+    t.tm_year -= 1900;
+    t.tm_mon  -= 1;
+    long long ts = static_cast<long long>(_mkgmtime(&t));
+    if (ts <= 0) return expiry;
 
     long long now = static_cast<long long>(std::time(nullptr));
     long long rem = ts - now;
@@ -354,14 +358,14 @@ void CheatMenu(CatCrypt& auth)
             std::cout << "    [5] Speed Hack\n\n";
         } else {
             Color(8);
-            std::cout << "  [ PAID — upgrade at discord.gg/tWwUSPh5GT ]\n";
+            std::cout << "  [ PAID — upgrade at discord.gg/wYZeuJQNCy ]\n";
             std::cout << "    [3] Aimbot     (locked)\n";
             std::cout << "    [4] ESP        (locked)\n";
             std::cout << "    [5] Speed Hack (locked)\n\n";
             Color(7);
         }
 
-        std::cout << "    [5] Check server message\n\n";
+        std::cout << "    [6] Check server message\n\n";
         std::cout << "    [0] Exit\n\n  > ";
         int choice = _getch() - '0';
         std::cout << choice << "\n\n";
@@ -379,12 +383,12 @@ void CheatMenu(CatCrypt& auth)
             } else {
                 Color(12);
                 std::cout << "  [X]Requires paid plan.\n";
-                std::cout << "    Buy at discord.gg/tWwUSPh5GT\n";
+                std::cout << "    Buy at discord.gg/wYZeuJQNCy\n";
                 Color(7);
             }
             break;
 
-        case 5: {
+        case 6: {
             // GetVar — fetch a message/value set in your dashboard
             // Dashboard → Settings → Variables → add "message" key
             std::string msg = auth.GetVar("message");

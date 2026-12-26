@@ -3,7 +3,7 @@
 //  NO external dependencies — only Windows SDK (WinHTTP)
 //  Works on any Windows C++ project out of the box.
 //  Requires: C++17, Windows 10 SDK
-//  Docs: https://auth.script-kittens.com  →  Documentation → SDKs
+//  Docs: https://catcrypt.cv  →  Documentation → SDKs
 // ============================================================
 #pragma once
 
@@ -16,13 +16,14 @@
 #include <vector>
 #include <cstdint>
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <algorithm>
 #include <cctype>
 
 // ── SHA256 (compact, no dependencies) ─────────────────────────────────────
-// Used for the HWID so it matches the Python and C# SDKs:
-// same machine => same HWID on all SDKs.
+// Used for the HWID, so the serial number itself is never sent.
 namespace sk_sha256 {
 inline uint32_t rotr(uint32_t x, int n) { return (x >> n) | (x << (32 - n)); }
 static const uint32_t K[64] = {
@@ -77,7 +78,7 @@ inline std::string Hex(const std::string& data)
 class CatCrypt
 {
     // ── Config ───────────────────────────────────────────────────────────────
-    static constexpr const wchar_t* HOST = L"auth.script-kittens.com";
+    static constexpr const wchar_t* HOST = L"catcrypt.cv";
 
     std::string _appId;
     std::string _version;
@@ -86,18 +87,35 @@ class CatCrypt
     // ── Simple JSON helpers (no external library needed) ─────────────────────
     static std::string JsonStr(const std::string& json, const std::string& key)
     {
-        std::string search = "\"" + key + "\"";
+        // With the colon, so a value that looks like a key is not mistaken for one.
+        std::string search = "\"" + key + "\":";
         size_t pos = json.find(search);
         if (pos == std::string::npos) return "";
-        pos = json.find(':', pos) + 1;
+        pos += search.size();
         while (pos < json.size() && json[pos] == ' ') ++pos;
         if (pos >= json.size()) return "";
         if (json[pos] == '"')
         {
-            ++pos;
-            size_t end = json.find('"', pos);
-            if (end == std::string::npos) return "";
-            return json.substr(pos, end - pos);
+            std::string out;
+            for (++pos; pos < json.size() && json[pos] != '"'; ++pos)
+            {
+                if (json[pos] != '\\') { out.push_back(json[pos]); continue; }
+                if (++pos >= json.size()) break;
+                switch (json[pos])
+                {
+                    case 'n': out.push_back('\n'); break;
+                    case 'r': out.push_back('\r'); break;
+                    case 't': out.push_back('\t'); break;
+                    case 'b': out.push_back('\b'); break;
+                    case 'f': out.push_back('\f'); break;
+                    case 'u': // The server only writes control characters this way.
+                        out.push_back((char)std::strtoul(json.substr(pos + 1, 4).c_str(), nullptr, 16));
+                        pos += 4;
+                        break;
+                    default: out.push_back(json[pos]);
+                }
+            }
+            return out;
         }
         size_t end = json.find_first_of(",}", pos);
         std::string val = json.substr(pos, end == std::string::npos ? end : end - pos);
@@ -112,8 +130,9 @@ class CatCrypt
     }
 
     // ── HWID — volume serial hashed with SHA256 (first 32 hex chars) ─────────
-    // Matches the Python and C# SDKs: same machine => same HWID on all SDKs.
-    static std::string GetHWID()
+    // The Python and C# SDKs read the disk serial, so they give another HWID on the same PC.
+    // Use one SDK per app, or reset the PC lock when you change over.
+    static std::string MakeHWID()
     {
         DWORD serial = 0;
         GetVolumeInformationA("C:\\", nullptr, 0, &serial, nullptr, nullptr, nullptr, 0);
@@ -202,9 +221,14 @@ class CatCrypt
         for (auto& [k, v] : fields)
         {
             if (!first) json += ",";
-            // escape backslash and quote in values
+            // escape backslash, quote and control characters in values
             std::string e;
-            for (char c : v) { if (c=='\\'||c=='"') e.push_back('\\'); e.push_back(c); }
+            for (char c : v)
+            {
+                if ((unsigned char)c < 0x20) { char u[8]; std::snprintf(u, sizeof(u), "\\u%04x", c); e += u; continue; }
+                if (c=='\\'||c=='"') e.push_back('\\');
+                e.push_back(c);
+            }
             json += "\"" + k + "\":\"" + e + "\"";
             first = false;
         }
@@ -222,7 +246,7 @@ public:
 
     // ── Constructor ──────────────────────────────────────────────────────────
     CatCrypt(const std::string& appId, const std::string& version = "1.0")
-        : _appId(appId), _version(version), _hwid(GetHWID()) {}
+        : _appId(appId), _version(version), _hwid(MakeHWID()) {}
 
     std::string GetHWID() const { return _hwid; }
 
