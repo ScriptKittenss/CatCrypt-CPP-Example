@@ -64,7 +64,7 @@ if (!v.ok) {
 | `GetVar(name)` | Read a runtime variable (dashboard → Settings → Variables). Returns the value, or the server message when missing. |
 | `DownloadFile(fileId, savePath)` | Download a file from Private downloads (Runtime Vault) (dashboard → Files). Returns `true` on success. Needs a login first. |
 | `IsPaid()` | `true` when the plan isn't `free` (starter, pro, …). |
-| `GetHWID()` | The machine HWID (SHA256, 32 hex chars). Same machine gives the same HWID in the Python and C# SDKs. |
+| `GetHWID()` | The machine HWID (SHA256, 32 hex chars). C++ reads the volume serial; Python/C# read the disk serial, so this HWID differs from theirs on the same PC. Use one SDK per app, or reset the PC lock when switching. |
 
 ## Notes
 
