@@ -13,6 +13,7 @@
 #include <winhttp.h>
 #include <string>
 #include <sstream>
+#include <iomanip>
 #include <vector>
 #include <cstdint>
 #include <cstring>
@@ -158,6 +159,8 @@ class CatCrypt
         HINTERNET hRequest = WinHttpOpenRequest(hConnect, method.c_str(), path.c_str(),
             nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE);
         if (!hRequest) { WinHttpCloseHandle(hConnect); WinHttpCloseHandle(hSession); return fail; }
+        // Match the 15s budget the Python/C# SDKs enforce (resolve/connect/send/receive ms)
+        WinHttpSetTimeouts(hRequest, 5000, 5000, 15000, 15000);
 
         BOOL sent = FALSE;
         if (method == L"POST")
@@ -186,7 +189,8 @@ class CatCrypt
             {
                 std::vector<char> buf(bytesAvail + 1, 0);
                 DWORD bytesRead = 0;
-                WinHttpReadData(hRequest, buf.data(), bytesAvail, &bytesRead);
+                if (!WinHttpReadData(hRequest, buf.data(), bytesAvail, &bytesRead) || bytesRead == 0)
+                    break;
                 response.append(buf.data(), bytesRead);
             }
         }
@@ -206,7 +210,11 @@ class CatCrypt
         for (unsigned char c : s)
         {
             if (isalnum(c) || c=='-' || c=='_' || c=='.' || c=='~') ss << c;
-            else { ss << '%'; ss << std::hex << std::uppercase << (int)c; }
+            else {
+                ss << '%' << std::hex << std::uppercase
+                   << std::setw(2) << std::setfill('0') << (int)c
+                   << std::dec << std::setfill(' ');
+            }
         }
         return ss.str();
     }
