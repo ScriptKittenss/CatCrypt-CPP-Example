@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: CatCrypt docs
+    url: https://catcrypt.cv
+    about: Dashboard, plans, and documentation
+  - name: Discussions
+    url: https://github.com/ScriptKittenss/CatCrypt/discussions
+    about: Questions and general discussion
